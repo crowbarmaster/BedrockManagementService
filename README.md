@@ -93,8 +93,10 @@ https://www.minecraftforum.net/forums/minecraft/discussion/3120644-windows-bedro
 Run the unit tests from the repository root:
 
 ```
-dotnet test MinecraftService\ServiceTests\MMS_Tests.csproj
+dotnet test MinecraftService\ServiceTests\MMS_Tests.csproj --filter "Category!=Integration"
 ```
+
+Tests tagged `Integration` start the real service. They need internet access to Mojang and can end the test host when startup fails, so run them only when you intend to: `--filter "Category=Integration"`.
 
 Some file-based fixture tests use paths relative to the test working directory and can fail if it differs.
 

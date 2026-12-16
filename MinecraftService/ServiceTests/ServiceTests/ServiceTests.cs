@@ -41,6 +41,8 @@ namespace MMS_Tests.ServiceTests {
             }
         }
 
+        // Starts the real service. Needs network access to Mojang and calls Environment.Exit on init failure, so it is excluded from the unit run.
+        [Trait("Category", "Integration")]
         public class RunningServiceTests : IClassFixture<TestFixture> {
             readonly TestFixture _testFixture;
 
