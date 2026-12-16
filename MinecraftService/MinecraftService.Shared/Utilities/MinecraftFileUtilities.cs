@@ -14,6 +14,34 @@ using static MinecraftService.Shared.Classes.Service.Core.SharedStringBase;
 namespace MinecraftService.Shared.Utilities
 {
     public class MinecraftFileUtilities {
+        public static void RemovePackFromServer(IServerConfiguration configuration, MinecraftPackContainer pack) {
+            string serverPath = configuration.GetSettingsProp(ServerPropertyKeys.ServerPath).ToString();
+            string levelname = configuration.GetProp(MmsDependServerPropKeys.LevelName).ToString();
+            string jsonPackPath = null;
+            string jsonWorldPackEnablerPath = null;
+            if (pack.ManifestType == "WorldPack") {
+                Directory.Delete($@"{serverPath}\worlds\{pack.FolderName}", true);
+            }
+            if (pack.ManifestType == "data") {
+                jsonPackPath = $@"{GetServerDirectory(ServerDirectoryKeys.BehaviorPacksDir_LevelName, serverPath, levelname)}\{pack.FolderName}";
+                jsonWorldPackEnablerPath = GetServerFilePath(ServerFileNameKeys.WorldBehaviorPacks, serverPath, levelname);
+                Directory.Delete(jsonPackPath, true);
+            }
+            if (pack.ManifestType == "resources") {
+                jsonPackPath = $@"{GetServerDirectory(ServerDirectoryKeys.ResourcePacksDir_LevelName, serverPath, levelname)}\{pack.FolderName}";
+                jsonWorldPackEnablerPath = GetServerFilePath(ServerFileNameKeys.WorldResourcePacks, serverPath, levelname);
+                Directory.Delete(jsonPackPath, true);
+            }
+            if (jsonWorldPackEnablerPath != null) {
+                WorldPackFileModel worldPackFile = new(jsonWorldPackEnablerPath);
+                List<WorldPackEntryJsonModel> worldPacks = worldPackFile.Contents;
+                WorldPackEntryJsonModel foundEntry = worldPacks.FirstOrDefault(x => x.pack_id.Equals(pack.JsonManifest.header.uuid));
+                if (foundEntry != null) {
+                    worldPacks.Remove(foundEntry);
+                    worldPackFile.SaveFile();
+                }
+            }
+        }
         public static bool UpdateWorldPackFile(string filePath, PackManifestJsonModel manifest) {
             WorldPackFileModel worldPackFile = new(filePath);
             var foundpack = worldPackFile.Contents.Where(x => x.pack_id == manifest.header.uuid).ToList();
@@ -55,27 +83,6 @@ namespace MinecraftService.Shared.Utilities
                     }
                 } catch { }
             });
-        }
-
-        public static bool UpdateKnownPackFile(string filePath, MinecraftPackContainer contentToAdd) {
-            KnownPacksFileModel fileModel = new(filePath);
-            if (fileModel.Contents.Where(x => x.uuid == contentToAdd.JsonManifest.header.uuid).Count() > 0) {
-                return false;
-            }
-            fileModel.Contents.Add(new KnownPacksJsonModel(contentToAdd));
-            fileModel.SaveToFile();
-            return true;
-        }
-
-        public static bool RemoveEntryFromKnownPacks(string filePath, MinecraftPackContainer contentToRemove) {
-            KnownPacksFileModel fileModel = new(filePath);
-            KnownPacksJsonModel modelToRemove = fileModel.Contents.Where(x => x.uuid == contentToRemove.JsonManifest.header.uuid).FirstOrDefault();
-            if (modelToRemove == null) {
-                return false;
-            }
-            fileModel.Contents.Remove(modelToRemove);
-            fileModel.SaveToFile();
-            return true;
         }
 
         public static void WriteServerJsonFiles(IServerConfiguration server) {
@@ -120,7 +127,7 @@ namespace MinecraftService.Shared.Utilities
         }
 
         public static List<string[]> FilterLinesFromPropFile(string filePath, char delim = '=') {
-            FileUtilities.CreateInexistantFile(filePath);
+            FileUtilities.CreateInexistentFile(filePath);
             return File.ReadAllLines(filePath)
                     .Where(x => !x.StartsWith("#"))
                     .Where(x => !string.IsNullOrWhiteSpace(x))
@@ -142,12 +149,11 @@ namespace MinecraftService.Shared.Utilities
             return output;
         }
 
-
         public static void CleanBedrockDirectory(IServerConfiguration server) {
             DirectoryInfo bedrockDir = new DirectoryInfo(server.GetSettingsProp(ServerPropertyKeys.ServerPath).ToString());
             Progress<ProgressModel> nullProgress = new();
-            FileUtilities.DeleteFilesFromDirectory($@"{server.GetSettingsProp(ServerPropertyKeys.ServerPath)}\worlds\{server.GetProp(MmsDependServerPropKeys.LevelName)}\resource_packs", true, nullProgress);
-            FileUtilities.DeleteFilesFromDirectory($@"{server.GetSettingsProp(ServerPropertyKeys.ServerPath)}\worlds\{server.GetProp(MmsDependServerPropKeys.LevelName)}\behavior_packs", true, nullProgress);
+            FileUtilities.DeleteFilesFromDirectory($@"{server.GetSettingsProp(ServerPropertyKeys.ServerPath)}\resource_packs", true, nullProgress);
+            FileUtilities.DeleteFilesFromDirectory($@"{server.GetSettingsProp(ServerPropertyKeys.ServerPath)}\behavior_packs", true, nullProgress);
             foreach (FileInfo file in bedrockDir.EnumerateFiles()) {
                 if (file.Extension.Equals(".exe") || file.Extension.Equals(".dll")) {
                     File.Delete(file.FullName);

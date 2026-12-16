@@ -46,7 +46,7 @@ jobs:
              $javaManifestReleasecontentJson = $javaManifestReleasecontent | ConvertFrom-Json;
              $betaBool = $javaManifestReleasecontentJson.type -eq 'snapshot';
              $betaStatus = $betaBool ? 'true' : 'false';
-             $javaVer = $javaManifestReleasecontentJson.minimumLauncherVersion;
+             $javaVer = $javaManifestReleasecontentJson.javaVersion.majorVersion;
              $jdsVer = $javaManifestReleasecontentJson.id;
              $downloadUrl = $javaManifestReleasecontentJson.downloads.server.url;
              echo "javaVer=$javaVer" | Out-File -FilePath $Env:GITHUB_ENV -Encoding utf-8 -Append;
