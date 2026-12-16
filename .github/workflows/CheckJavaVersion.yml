@@ -39,6 +39,7 @@ jobs:
              		return;
              	}
              }
+             echo "PROJ_VER=$($latestRelease.id)" | Out-File -FilePath $Env:GITHUB_ENV -Encoding utf-8 -Append;
              $latestVerIniPath = 'MMS_Files\\java_latest.ini';
              $latestVerBetaIniPath = 'MMS_Files\\java_beta_latest.ini';
              $javaManifestJson.latest.release | Out-File $latestVerIniPath;
@@ -160,7 +161,7 @@ jobs:
             
             # The message for the commit.
             # Default: 'Commit from GitHub Actions (name of the workflow)'
-            message: 'Update java version prop manifest.'
+            message: 'Update java version prop manifest to version ${{ env.PROJ_VER }}.'
             
             # If this input is set, the action will push the commit to a new branch with this name.
             # Default: ''
