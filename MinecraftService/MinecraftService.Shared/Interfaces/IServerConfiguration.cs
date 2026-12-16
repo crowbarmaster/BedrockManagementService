@@ -24,6 +24,7 @@ namespace MinecraftService.Shared.Interfaces
         string GetServerVersion();
         void SetStatus(ServerStatusModel status);
         bool IsPrimaryServer();
+        Property TryGetProp(MmsDependServerPropKeys key);
         ServerStatusModel GetStatus();
         void SetBackupTotals(int totalBackups, int totalSize);
         void SetSettingsProp(ServerPropertyKeys key, string value);

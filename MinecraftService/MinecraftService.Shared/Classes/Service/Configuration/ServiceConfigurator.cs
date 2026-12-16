@@ -164,7 +164,7 @@ namespace MinecraftService.Shared.Classes.Service.Configuration {
         }
 
         public void AddNewServerInfo(IServerConfiguration serverConfiguration) {
-            if (serverConfiguration.GetProp(MmsDependServerPropKeys.PortI4).StringValue == "19132" && (serverConfiguration.GetServerArch() == MinecraftServerArch.Java || serverConfiguration.GetProp(MmsDependServerPropKeys.PortI6).StringValue == "19133")) {
+            if (serverConfiguration.GetProp(MmsDependServerPropKeys.PortI4).StringValue == "19132" && (serverConfiguration.GetServerArch() == MinecraftServerArch.Java || serverConfiguration.TryGetProp(MmsDependServerPropKeys.PortI6)?.StringValue == "19133")) {
                 ServerList.Insert(0, serverConfiguration);
                 return;
             }

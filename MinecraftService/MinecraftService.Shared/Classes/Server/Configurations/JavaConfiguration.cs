@@ -223,6 +223,11 @@ namespace MinecraftService.Shared.Classes.Server.Configurations
 
         }
 
+        public Property TryGetProp(MmsDependServerPropKeys key)
+        {
+            return ServerPropList.FirstOrDefault(prop => prop.KeyName == MmsDependServerPropStrings[key]);
+        }
+
         public Property GetProp(MmsDependServerPropKeys key)
         {
             try

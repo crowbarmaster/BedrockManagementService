@@ -42,6 +42,14 @@ namespace MinecraftService.Client.Forms {
             ServerTypeComboBox.Items.AddRange(MinecraftArchStrings.Values.ToArray());
             ServerTypeComboBox.SelectedIndex = 0;
             VersionSelectComboBox.SelectedIndex = 0;
+            Disposed += AddNewServerForm_Disposed;
+        }
+
+        private void AddNewServerForm_Disposed(object sender, System.EventArgs e) {
+            LoadedConfigs.Clear();
+            _latestVersionLookup.Clear();
+            VersionLists.Clear();
+            Dispose();
         }
 
         private void editPropsBtn_Click(object sender, System.EventArgs e) {
@@ -75,8 +83,8 @@ namespace MinecraftService.Client.Forms {
             };
             foreach (IServerConfiguration serverConfiguration in _serverConfigurations) {
                 usedPorts.Add(serverConfiguration.GetProp(MmsDependServerPropKeys.PortI4).ToString());
-                if (serverConfiguration.GetServerArch() != MinecraftServerArch.Java) {
-                    usedPorts.Add(serverConfiguration.GetProp(MmsDependServerPropKeys.PortI6).ToString());
+                if (serverConfiguration.GetServerArch() != MinecraftServerArch.Java && serverConfiguration.TryGetProp(MmsDependServerPropKeys.PortI6) is Property portV6) {
+                    usedPorts.Add(portV6.ToString());
                 }
             }
             foreach (string port in usedPorts) {
@@ -114,7 +122,7 @@ namespace MinecraftService.Client.Forms {
                     server.InitializeDefaults();
                     serverCombinedPropModel.ServerPropList = server.GetAllProps();
                     serverCombinedPropModel.ServicePropList = server.GetSettingsList();
-                    serverCombinedPropModel.VersionList = new List<SimpleVersionModel>(VersionLists[kvp.Key]);
+                    serverCombinedPropModel.VersionList = [.. VersionLists[kvp.Key]];
                     _latestVersionLookup.Add(kvp.Key, serverCombinedPropModel.VersionList[0]);
                     LoadedConfigs.Add(server.GetServerArch(), serverCombinedPropModel);
                 }

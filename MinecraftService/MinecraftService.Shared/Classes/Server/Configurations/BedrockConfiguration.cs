@@ -113,8 +113,8 @@ namespace MinecraftService.Shared.Classes.Server.Configurations {
         public bool IsPrimaryServer() {
             return GetProp(MmsDependServerPropKeys.PortI4).StringValue == "19132" ||
             GetProp(MmsDependServerPropKeys.PortI4).StringValue == "19133" ||
-            GetProp(MmsDependServerPropKeys.PortI6).StringValue == "19132" ||
-            GetProp(MmsDependServerPropKeys.PortI6).StringValue == "19133";
+            TryGetProp(MmsDependServerPropKeys.PortI6)?.StringValue == "19132" ||
+            TryGetProp(MmsDependServerPropKeys.PortI6)?.StringValue == "19133";
         }
 
         public Property GetSettingsProp(ServerPropertyKeys key) {
@@ -178,6 +178,10 @@ namespace MinecraftService.Shared.Classes.Server.Configurations {
                 throw new FormatException($"Could not find key {key} in server property list!", e);
             }
 
+        }
+
+        public Property TryGetProp(MmsDependServerPropKeys key) {
+            return ServerPropList.FirstOrDefault(prop => prop.KeyName == MmsDependServerPropStrings[key]);
         }
 
         public Property GetProp(MmsDependServerPropKeys key) {
