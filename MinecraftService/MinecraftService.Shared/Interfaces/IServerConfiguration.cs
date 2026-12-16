@@ -37,5 +37,6 @@ namespace MinecraftService.Shared.Interfaces
         IUpdater GetUpdater();
         PlayerManager GetPlayerManager();
         void ValidateDeployedServer();
+        void ReconcileServerProps();
     }
 }

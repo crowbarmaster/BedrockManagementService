@@ -118,7 +118,12 @@ namespace MinecraftService.Shared.Classes.Server.Configurations
             return GetProp(MmsDependServerPropKeys.PortI4).StringValue == "19132";
         }
 
-        public void UpdateServerProps(string version)
+        public void ReconcileServerProps()
+        {
+            // Java per-version key sets are not verified yet, so existing props are kept as-is.
+        }
+
+                public void UpdateServerProps(string version)
         {
             DefaultPropList.Clear();
             DefaultPropList = _serviceConfiguration.GetUpdater(_serverArch).GetVersionPropList(version);

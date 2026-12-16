@@ -1,10 +1,10 @@
 # Minecraft Bedrock management service
 
-## This readme is out of date, and reflects version 2.2. The quick start guide displayed below is still accurate, however other details here may not align!
+This project manages Minecraft Bedrock Dedicated Server and Minecraft Java Edition servers. Bedrock versions are tracked from the version manifest in `MMS_Files\bedrock_version_prop_manifest.json`, and Java versions from `MMS_Files\java_version_prop_manifest.json`.
 
 For support, questions, or suggestions, please post an issue/discussion, or join my discord server: https://discord.gg/a8xVyNXxkX
 
-## An application suite for running and controlling multiple bedrock dedicated servers
+## An application suite for running and controlling multiple Bedrock and Java dedicated servers
 
 # Latest beta can be found here: https://github.com/crowbarmaster/BedrockManagementService/releases
 
@@ -27,7 +27,7 @@ TODO:
 * Pack manager still needs a way to determine installed MCWorld packs, most likely adding a service-specific configuration file to come.
 * Implement a way to ignore updates to enable old version persistence, as well as possibly allowing initial deployment of various versions.
 * Client needs debug information written to file.
-* Pull server props from new updates and apply. Currently using hard-coded copy and shouldn't be an issue as long as entries are not added to config in the future.
+* Bedrock server.properties keys are reconciled against the deployed version's manifest entry on each start (for example, white-list is renamed to allow-list). Java per-version property handling is not implemented yet.
 * Testing of all systems. There is still plenty of bugs to work out still, GUI hangs and plenty of bad behavior is possible. Please feel free to open an issue on GitHub with info of the issue from the logs.
 
 ## Quick-start guide
@@ -35,8 +35,10 @@ TODO:
 !! NOTICE !!
 You will need the .NET Desktop bundle runtimes, Located at the bottom of the following page: https://dotnet.microsoft.com/en-us/download/dotnet/thank-you/runtime-desktop-9.0.0-windows-x64-installer
 
+Java Edition servers run on JDK 25. The service downloads Oracle JDK 25 into its `Jdk25` folder automatically, so no system Java install is needed. Existing installs may still have an older `Jdk21` folder; it is not removed.
+
 This service can be run strictly as a windows service, or as a regular console application.
-Download the latest release and extract to any directory. Run BedrockService.Service.exe, this will automatically download the latest copy of BDS (Bedrock Dedicated Server) from minecraft.net, extract to the default directory of C:\MCBedrockService, deploy stock settings and start the server. Once the new server is running, you can either close it and modify the configs with a text editor (see below for more details) or modify/add servers from the GUI Client.
+Download the latest release and extract it to any directory. Run BedrockService.Service.exe. This downloads the latest copy of BDS (Bedrock Dedicated Server) from minecraft.net, deploys stock settings, and starts the server. You can then add or modify servers from the GUI Client.
 
 
 ### Install as a service
@@ -55,99 +57,16 @@ Once the service is installed, the recommended way to start, stop, or restart th
 
 Default configurations are not shipped with the application. Please follow the quick-start guide to generate new config files. Once Generated, you will find that the paths Server and Service were created. 
 
-* Server folder contains:
-	* bedrock_ver.ini - keeps track of last downloaded version.
-	* stock_packs.json - created after first use of pack manager, lists factory R/B packs on vanilla server.
-	* Configs folder:
-		* KnownPlayers folder:
-			* This folder contains files with a name format of "ServerName.playerdb". See below for example file.
-		* RegisteredPlayers folder:
-			* This folder contains files with a name format of "ServerName.preg". See below for example file and usage.
-		* Backups folder for configuration files.
-		* Individual server configuration files.
-	* MCSFiles folder:
-		* stock_filelist.ini - contains a list of all files in vanilla build. Part of mod/world persist.
-		* Update_x.xx.xx.xx.zip - Archive files downloaded from minecraft.net, x.xx.xx.xx is version of server.
-	* Logs folder - Contains logs of only server outputs.
-* Service folder contains:
-	* Globals.conf - Global service configuration file.
-	* Logs folder - Logs of service-specific outputs.
+* `MmsConfig` folder - service-managed state:
+	* `ServerConfigs` - per-server configuration files, plus `PlayerRecords` (registered players) and `GlobalPlayers` (known players).
+	* `BDSBuilds` (Bedrock) and `JavaBuilds` (Java) - downloaded server builds, including `BuildArchives` and `CoreFiles\Build_<version>`.
+	* `LatestVer-<arch>.ini` and `VersionPropManifest-<arch>.json` - latest version and per-version property manifests.
+* `Jdk25` folder - JDK used to run Java servers, downloaded automatically.
+* `ServiceVersion.ini` - installed service version.
 * Batch Folder - Contains a few batch files useful for installing/stating/stopping and removing the service from Windows Services. To use these please copy/move to BedrockService.Service.exe directory!
 * BedrockService.Service.exe - core service executable.
 
-All configuration files use a key=value layout. (Ex. ServersPath=C:\MCBedrockService). The parser will ignore any lines beginning with a "#" sign for comments and empty lines.
-
-Globals.conf:
-
-```
-#Globals
-ServersPath=C:\MCBedrockService // This is the path you wish to house your actual dedicated server files. Servers will deploy in a folder named after the chosen server’s name.
-AcceptedMojangLic=false // Currently disabled! Will replace with disclaimer here in readme and remove this soon.
-ClientPort=19134 // This is the port that will be used to listen for clients.
-#Backups
-BackupEnabled=false // Enable automatic backup system. Can still do manual one-click backups from GUI when disabled.
-BackupPath=Default // Specify a path you wish to store server backups in. Leaving as Default will send your backups to "PathToService"\Servers\Backups\ServerName
-BackupCron=0 1 * * * // Backup time interval. This is a Cron string, search "Cron time format" in your favorite search engine to find more details.
-MaxBackupCount=25 // This number determines the maximum number of backups to maintain. Does not affect manual backups via GUI.
-EntireBackups=false // Enabling this option will backup the entire server directory. Default "false" will backup only the "worlds" folder.
-#Updates
-CheckUpdates=true // Enabling this option turns on automatic updates.
-UpdateCron=38 19 * * * // Update time interval. This is a Cron string, search "Cron time format" in your favorite search engine to find more details.
-#Logging
-LogServerOutput=false // Enabling this option will cause the service to write server logs to file.
-LogApplicationOutput=false // Enabling this option will cause the service to write the service log to file.
-```
-
-Server config file (Filename layout - if your server's name is “DefaultServer”, your config should be “DefaultServer.conf”)
-
-```
-# Server  
-server-name=Default // These 24 entries are pulled directly from “server.properties”. Modify values to your liking, but do not modify anything left of the equals sign!
-gamemode=creative
-difficulty=easy
-allow-cheats=false
-max-players=10
-online-mode=true
-white-list=false
-server-port=19132
-server-portv6=19133
-view-distance=32
-tick-distance=4
-player-idle-timeout=30
-max-threads=8
-level-name=Bedrock level
-level-seed=
-default-player-permission-level=member
-texturepack-required=false
-content-log-file-enabled=false
-compression-threshold=1
-server-authoritative-movement=server-auth
-player-movement-score-threshold=20
-player-movement-distance-threshold=0.3
-player-movement-duration-threshold-in-ms=500
-correct-player-movement=false
-
-# StartCmds
-AddStartCmd=help 1 // Any of these optional fields will send following command to server on startup.
-```
-
-Registered player databases:
-```
-# Registered player list
-# Register player entries: xuid,username,permission,isWhitelisted,ignoreMaxPlayers
-# Example: 1234111222333444,TestUser,visitor,false,false
-
-1234111222333444,TestUser,visitor,false,false
-```
-These files contain any players that are anything but default players. A default player is non-whitelisted with a player level equal to that set in the server’s configuration file. The comments included pretty much says what goes on here. You can add entries here manually after first start, or create the file and start from scratch. Players can also be added or modified in the GUI with the Player Manager.
-
-Known player databases: 
-```
-1234111222333444,TestUser,637673952325785737,637673952325785737,637673952411885867
-```
-
-The service keeps track of player connection events and stores that information in these files. Currently only keeping track of connect and disconnect times. Current Layout: XUID,UserName,FirstConnectedTime,LastConnectedTime,DisconnectedTime. Times are in ticks.
-This file is generated automatically, and while you can add entries to it, there is much reason to edit this file.
+Server settings are managed through the GUI client. `server.properties` is regenerated from the stored settings each time a Bedrock server starts, so change properties through MMS rather than editing that file directly. Registered and known player records are managed through the Player Manager in the GUI client.
 
 ## Client configuration and directory layout
 
@@ -168,4 +87,20 @@ This file has one section defined by [Hosts]. Entry format: HostName=IPAddress:P
 
 The GUI Still has plenty of forms work to do, it’s a bit lower on the list. Constant progress will continue. With most everything I had initially hoped for currently working, I will be spending plenty of time weeding out bugs. Please feel free to drop me a message or post if you have any concerns or suggestions to offer on the MinecraftForum page located here:
 https://www.minecraftforum.net/forums/minecraft/discussion/3120644-windows-bedrock-multi-host-multi-server-dedicated
+
+## Testing
+
+Run the unit tests from the repository root:
+
+```
+dotnet test MinecraftService\ServiceTests\MMS_Tests.csproj
+```
+
+Some file-based fixture tests use paths relative to the test working directory and can fail if it differs.
+
+## Release
+
+* Closing a pull request triggers the `BMSBuild.yml` workflow, which builds a prerelease.
+* `BMSBuildStable.yml` is run manually (`workflow_dispatch`) to build a stable release.
+* `CheckJavaVersion.yml` checks Java versions every 4 hours.
 

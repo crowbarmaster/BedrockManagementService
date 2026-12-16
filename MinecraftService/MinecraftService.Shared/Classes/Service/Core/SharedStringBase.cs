@@ -115,8 +115,8 @@ namespace MinecraftService.Shared.Classes.Service.Core
             BuildArchives,
             BedrockCoreFiles_Ver,
             JavaCoreFiles_Ver,
-            Jdk21Path,
-            Jdk21BinPath
+            Jdk25Path,
+            Jdk25BinPath
         }
 
         public enum ServerFileNameKeys
@@ -155,7 +155,7 @@ namespace MinecraftService.Shared.Classes.Service.Core
             JdsVersionJson,
             JdsLatestIni,
             PluginRepoJson,
-            Jdk21DownloadLink
+            Jdk25DownloadLink
         }
 
         public static Dictionary<MmsFileNameKeys, ServiceDirectoryKeys> MmsFileParentDirectories = new() {
@@ -174,8 +174,8 @@ namespace MinecraftService.Shared.Classes.Service.Core
             { MmsFileNameKeys.GlobalPlayerRegistry, ServiceDirectoryKeys.GlobalPlayerPath },
             { MmsFileNameKeys.ServerPlayerTelem_Name, ServiceDirectoryKeys.ServerPlayerPath },
             { MmsFileNameKeys.GlobalPlayerTelem, ServiceDirectoryKeys.GlobalPlayerPath },
-            { MmsFileNameKeys.JavaVanillaExe, ServiceDirectoryKeys.Jdk21BinPath },
-            { MmsFileNameKeys.JavaMmsExe, ServiceDirectoryKeys.Jdk21BinPath },
+            { MmsFileNameKeys.JavaVanillaExe, ServiceDirectoryKeys.Jdk25BinPath },
+            { MmsFileNameKeys.JavaMmsExe, ServiceDirectoryKeys.Jdk25BinPath },
             { MmsFileNameKeys.ServerErrorFilter, ServiceDirectoryKeys.MmsConfig }
         };
 
@@ -236,7 +236,7 @@ namespace MinecraftService.Shared.Classes.Service.Core
             { MmsUrlKeys.JdsVersionJson, "https://raw.githubusercontent.com/crowbarmaster/BedrockManagementService/master/MMS_Files/java_version_prop_manifest.json" },
             { MmsUrlKeys.BdsLatestIni, "https://raw.githubusercontent.com/crowbarmaster/BedrockManagementService/master/MMS_Files/bedrock_latest.ini" },
             { MmsUrlKeys.JdsLatestIni, "https://raw.githubusercontent.com/crowbarmaster/BedrockManagementService/master/MMS_Files/java_latest.ini" },
-            { MmsUrlKeys.Jdk21DownloadLink, "https://download.oracle.com/java/21/latest/jdk-21_windows-x64_bin.zip"}
+            { MmsUrlKeys.Jdk25DownloadLink, "https://download.oracle.com/java/25/latest/jdk-25_windows-x64_bin.zip"}
         };
 
         public static Dictionary<ServiceDirectoryKeys, string> MmsDirectoryStrings = new() {
@@ -250,8 +250,8 @@ namespace MinecraftService.Shared.Classes.Service.Core
             { ServiceDirectoryKeys.BuildArchives, "MmsConfig\\BDSBuilds\\BuildArchives" },
             { ServiceDirectoryKeys.JavaCoreFiles_Ver, "MmsConfig\\JavaBuilds\\Build_{0}" },
             { ServiceDirectoryKeys.BedrockCoreFiles_Ver, "MmsConfig\\BDSBuilds\\CoreFiles\\Build_{0}" },
-            { ServiceDirectoryKeys.Jdk21Path, "Jdk21" },
-            { ServiceDirectoryKeys.Jdk21BinPath, "Jdk21\\bin" }
+            { ServiceDirectoryKeys.Jdk25Path, "Jdk25" },
+            { ServiceDirectoryKeys.Jdk25BinPath, "Jdk25\\bin" }
         };
 
         public static Dictionary<MmsFileNameKeys, string> MmsFileNameStrings = new() {

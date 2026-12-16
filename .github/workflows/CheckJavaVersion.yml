@@ -26,7 +26,8 @@ jobs:
                 [string]$DownloadUrl;
                 [PropInfoEntry[]] $PropList;
              }
-             $javaManifestUri = 'https://piston-meta.mojang.com/mc/game/version_manifest_v2.json';
+             $ConnectionHeaders = @{"Accept"="application/json";"User-Agent"="Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/137.0.0.0 Safari/537.36"};
+                          $javaManifestUri = 'https://piston-meta.mojang.com/mc/game/version_manifest_v2.json';
              $javaManifestcontent = Invoke-WebRequest -UseBasicParsing -Headers $ConnectionHeaders -Uri $javaManifestUri;
              $javaManifestJson = $javaManifestcontent | ConvertFrom-Json;
              $localJavaManifestJson = Get-Content "MMS_Files\\java_version_prop_manifest.json" | ConvertFrom-Json;
@@ -86,13 +87,14 @@ jobs:
              };
              $proc = [Diagnostics.Process]::Start($processStartInfo);
              $proc.WaitForExit(10000);
+             if (!$proc.HasExited) { $proc.Kill(); }
              $fileStream = [IO.File]::OpenRead($curPath.Path + "\\server.properties");
              $reader = New-Object IO.StreamReader $fileStream;
              while (($line = $reader.ReadLine()) -ne $null) {
              	if ($line -ne "" -And !$line.StartsWith('#')) {
-             		$kvp = $line.Split('=');
+                $kvp = $line.Split('=', 2);
              		if ($kvp.Length -lt 2) {
-             			$temp = [string[]];
+                  $temp = New-Object string[] 2;
              			$temp[0] = $kvp[0];
              			$temp[1] = "";
              			$kvp = $temp;

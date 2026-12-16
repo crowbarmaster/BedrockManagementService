@@ -191,8 +191,8 @@ namespace MinecraftService.Shared.Utilities {
                 UseShellExecute = false,
                 CreateNoWindow = true,
                 RedirectStandardOutput = true,
-                WorkingDirectory = GetServiceDirectory(ServiceDirectoryKeys.Jdk21BinPath),
-                FileName = @$"{GetServiceDirectory(ServiceDirectoryKeys.Jdk21BinPath)}\jps.exe",
+                WorkingDirectory = GetServiceDirectory(ServiceDirectoryKeys.Jdk25BinPath),
+                FileName = @$"{GetServiceDirectory(ServiceDirectoryKeys.Jdk25BinPath)}\jps.exe",
                 Arguments = $@"-mv"
             };
             Process process = null;

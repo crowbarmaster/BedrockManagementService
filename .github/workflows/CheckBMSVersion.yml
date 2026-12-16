@@ -51,7 +51,7 @@ jobs:
                        mkdir 'BedrockTemp';
                        $curDir = Get-Location;
                        $zipPath = $curDir.Path + '\\BedrockTemp\\Server.zip'
-                       Invoke-WebRequest -UseBasicParsing -Headers $ConnectionHeaders -Uri $latestVer.winurl -OutFile $zipPath;
+                       Invoke-WebRequest -UseBasicParsing -Headers $ConnectionHeaders -Uri $bedrockWinUrl -OutFile $zipPath;
                        $zipStream = New-Object IO.FileStream $zipPath, 'Open', 'Read', 'Read';
                        $zipArchive = New-Object IO.Compression.ZipArchive $zipStream, "Read";
                        $propList = @();
@@ -63,7 +63,7 @@ jobs:
                                  if ($line -ne "" -And !$line.StartsWith('#')) {
                                     $kvp = $line.Split('=');
                                     if ($kvp.Length -lt 2) {
-                                        $temp = [string[]];
+                                        $temp = New-Object string[] 2;
                                         $temp[0] = $kvp[0];
                                         $temp[1] = "";
                                         $kvp = $temp;

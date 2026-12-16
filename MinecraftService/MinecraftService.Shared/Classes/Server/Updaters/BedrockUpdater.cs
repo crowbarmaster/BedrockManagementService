@@ -37,15 +37,19 @@ namespace MinecraftService.Shared.Classes.Server.Updaters {
         private void LoadLocalManifestContent() {
             string versionManifestPath = GetServiceFilePath(MmsFileNameKeys.VersionManifest_Name, _serverArch.ToString());
             if (File.Exists(versionManifestPath)) {
-                _versionLookupTable.Clear();
                 try {
                     List<BedrockVersionHistoryModel> versionList = JsonConvert.DeserializeObject<List<BedrockVersionHistoryModel>>(File.ReadAllText(versionManifestPath));
-                    foreach (BedrockVersionHistoryModel versionHistoryModel in versionList) {
-                        _versionLookupTable.Add(versionHistoryModel.Version, versionHistoryModel);
-                    }
+                    SetVersionManifest(versionList);
                 } catch {
 
                 }
+            }
+        }
+
+        public void SetVersionManifest(IEnumerable<BedrockVersionHistoryModel> versions) {
+            _versionLookupTable.Clear();
+            foreach (BedrockVersionHistoryModel versionHistoryModel in versions) {
+                _versionLookupTable[versionHistoryModel.Version] = versionHistoryModel;
             }
         }
 
@@ -122,12 +126,8 @@ namespace MinecraftService.Shared.Classes.Server.Updaters {
         }
 
         public List<Property> GetDefaultVersionPropList() {
-            List<Property> outList = new List<Property>();
-            BedrockVersionHistoryModel verModel = _versionLookupTable.Last().Value;
-            foreach (PropInfoEntry prop in verModel.PropList) {
-                outList.Add(new Property(prop.Key, prop.Value));
-            }
-            return outList;
+            BedrockVersionHistoryModel latestVersion = GetOrderedVersionModels().LastOrDefault();
+            return latestVersion == null ? new List<Property>() : GetVersionPropList(latestVersion.Version);
         }
 
         public bool ValidateBuildExists(string version) => !File.Exists(GetServiceFilePath(MmsFileNameKeys.BdsUpdatePackage_Ver, version));
@@ -194,16 +194,16 @@ namespace MinecraftService.Shared.Classes.Server.Updaters {
         }
 
         public List<SimpleVersionModel> GetSimpleVersionList() {
-            List<SimpleVersionModel> result = new List<SimpleVersionModel>();
-            string content = HTTPHandler.FetchHTTPContent(MmsUrlStrings[MmsUrlKeys.BdsVersionJson]).Result;
-            if (content == null)
-                return new List<SimpleVersionModel>();
-            List<LegacyBedrockVersionModel> versionList = JsonConvert.DeserializeObject<List<LegacyBedrockVersionModel>>(content);
-            foreach (var version in versionList) {
-                result.Add(new(version.Version, false, GetVersionPropList(version.Version)));
-            }
-            return result;
+            return GetOrderedVersionModels()
+                .Select(version => new SimpleVersionModel(version.Version, false, GetVersionPropList(version.Version)))
+                .ToList();
         }
+
+        private IEnumerable<BedrockVersionHistoryModel> GetOrderedVersionModels() =>
+            _versionLookupTable.Values.OrderBy(model => ParseVersionOrDefault(model.Version));
+
+        private static Version ParseVersionOrDefault(string version) =>
+            Version.TryParse(version, out Version parsedVersion) ? parsedVersion : new Version(0, 0);
 
         public void SetNewLogger(MmsLogger logger) => _logger = logger;
     }

@@ -51,6 +51,10 @@ namespace MinecraftService.Shared.Classes.Server.Configurations {
             }
         }
 
+        public void ReconcileServerProps() {
+            ServerPropList = MinecraftFileUtilities.ReconcilePropList(ServerPropList, GetUpdater().GetVersionPropList(GetDeployedVersion()));
+        }
+
         public void SetStartCommands(List<StartCmdEntry> newEntries) => StartCmds = newEntries;
 
         public void SetServerVersion(string newVersion) {
