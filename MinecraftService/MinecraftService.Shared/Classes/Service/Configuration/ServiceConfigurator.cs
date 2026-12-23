@@ -89,9 +89,9 @@ namespace MinecraftService.Shared.Classes.Service.Configuration {
         public string GetLatestVersion(MinecraftServerArch serverArch, bool isBeta = false) {
             if (!_updaterContainer.GetUpdaterTable().TryGetValue(serverArch, out IUpdater value)) return string.Empty;
             if (serverArch == MinecraftServerArch.Bedrock) {
-                return value.GetSimpleVersionList().Last().Version;
+                return value.GetSimpleVersionList().LastOrDefault()?.Version ?? string.Empty;
             }
-            return value.GetSimpleVersionList().Last(x => x.IsBeta == isBeta).Version;
+            return value.GetSimpleVersionList().LastOrDefault(x => x.IsBeta == isBeta)?.Version ?? string.Empty;
         }
 
         public void ProcessUserConfiguration(List<string[]> fileEntries) {
@@ -173,7 +173,7 @@ namespace MinecraftService.Shared.Classes.Service.Configuration {
                 ValidSettingsCheck().Wait();
             } catch (Exception ex) {
                 ServerList.Remove(serverConfiguration);
-                throw new Exception("Error! Attempted at add a server configuration with invaild settings: {ex.Message}");
+                throw new Exception($"Error! Attempted at add a server configuration with invaild settings: {ex.Message}");
             }
         }
 
@@ -201,7 +201,7 @@ namespace MinecraftService.Shared.Classes.Service.Configuration {
 
         public List<Player> GetPlayerList() => PlayerManager.GetPlayerList();
 
-        public void SetPlayerList(List<Player> playerList) => PlayerManager.GetPlayerList();
+        public void SetPlayerList(List<Player> playerList) => PlayerManager.SetPlayerList(playerList);
 
         public Property GetProp(ServicePropertyKeys keyName) {
             return globals.FirstOrDefault(prop => prop.KeyName == ServicePropertyStrings[keyName]);

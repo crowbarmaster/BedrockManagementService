@@ -21,6 +21,7 @@ namespace MinecraftService.Shared.Classes.Server.Updaters {
         private readonly string _jsonFilePath = string.Empty;
         private readonly string _iniFilePath = string.Empty;
         private Dictionary<string, JavaVersionHistoryModel> _versionLookupTable = new();
+        private List<JavaVersionHistoryModel> _versionHistory = [];
 
         public JavaUpdater(MmsLogger logger, ServiceConfigurator serviceConfiguration) {
             _serviceConfiguration = serviceConfiguration;
@@ -39,15 +40,20 @@ namespace MinecraftService.Shared.Classes.Server.Updaters {
 
         private void LoadLocalManifestContent() {
             if (File.Exists(_jsonFilePath)) {
-                _versionLookupTable.Clear();
                 try {
                     List<JavaVersionHistoryModel> versionList = JsonConvert.DeserializeObject<List<JavaVersionHistoryModel>>(File.ReadAllText(_jsonFilePath));
-                    foreach (JavaVersionHistoryModel versionHistoryModel in versionList) {
-                        _versionLookupTable.Add(versionHistoryModel.Version, versionHistoryModel);
-                    }
-                } catch {
-
+                    SetVersionManifest(versionList);
+                } catch (Exception e) {
+                    _logger?.AppendLine($"Failed to load local {_serverArch} version manifest: {e.Message}");
                 }
+            }
+        }
+
+        public void SetVersionManifest(IEnumerable<JavaVersionHistoryModel> versions) {
+            _versionHistory = versions.ToList();
+            _versionLookupTable.Clear();
+            foreach (JavaVersionHistoryModel versionHistoryModel in _versionHistory) {
+                _versionLookupTable[versionHistoryModel.Version] = versionHistoryModel;
             }
         }
 
@@ -73,15 +79,17 @@ namespace MinecraftService.Shared.Classes.Server.Updaters {
                     retryCount++;
                 }
             }
-            if (!File.Exists(_iniFilePath) || content.Replace("\n", "") != File.ReadAllText(_iniFilePath)) {
-                File.WriteAllText(_iniFilePath, content.Replace("\n", ""));
+            string latestVersion = content.Replace("\n", "");
+            if (!File.Exists(_iniFilePath) || latestVersion != File.ReadAllText(_iniFilePath)) {
                 content = string.Empty;
                 retryCount = 1;
                 _logger.AppendLine($"New {_serverArch} version was found! Fetching latest manifest file...");
                 while (content == string.Empty) {
                     try {
-                        content = HTTPHandler.FetchHTTPContent(MmsUrlStrings[MmsUrlKeys.JdsVersionJson]).Result;
-                        File.WriteAllText(_jsonFilePath, content);
+                        string fetchedManifest = HTTPHandler.FetchHTTPContent(MmsUrlStrings[MmsUrlKeys.JdsVersionJson]).Result;
+                        JsonConvert.DeserializeObject<List<JavaVersionHistoryModel>>(fetchedManifest);
+                        File.WriteAllText(_jsonFilePath, fetchedManifest);
+                        content = fetchedManifest;
                     } catch {
                         if (retryCount > 2) {
                             if (File.Exists(_jsonFilePath)) {
@@ -96,6 +104,7 @@ namespace MinecraftService.Shared.Classes.Server.Updaters {
                         retryCount++;
                     }
                 }
+                File.WriteAllText(_iniFilePath, latestVersion);
                 LoadLocalManifestContent();
             }
         }
@@ -105,10 +114,11 @@ namespace MinecraftService.Shared.Classes.Server.Updaters {
         public virtual Task CheckLatestVersion() {
             return Task.Run(() => {
                 UpdateVersionTable();
-                List<JavaVersionHistoryModel> versionList = [.. _versionLookupTable.Values];
-                versionList.Reverse();
-                JavaVersionHistoryModel latestRelease = versionList.First(x => !x.IsBeta);
-                JavaVersionHistoryModel latestBeta = versionList.First(x => x.IsBeta);
+                JavaVersionHistoryModel latestRelease = _versionHistory.LastOrDefault(x => !x.IsBeta);
+                if (latestRelease == null) {
+                    _logger.AppendLine($"No {_serverArch} release versions found in the version manifest.");
+                    return;
+                }
 
                 _logger.AppendLine($"Latest Java release version found: \"{latestRelease.Version}\"");
                 _serviceConfiguration.SetServerDefaultPropList(_serverArch, GetDefaultVersionPropList());
@@ -116,7 +126,8 @@ namespace MinecraftService.Shared.Classes.Server.Updaters {
         }
 
         public JavaVersionHistoryModel GetJavaVersionModel(string version) {
-            return _versionLookupTable[version];
+            _versionLookupTable.TryGetValue(version, out JavaVersionHistoryModel versionModel);
+            return versionModel;
         }
 
         public Task<bool> FetchBuild(string version) {
@@ -132,7 +143,10 @@ namespace MinecraftService.Shared.Classes.Server.Updaters {
 
         public List<Property> GetVersionPropList(string version) {
             List<Property> outList = new List<Property>();
-            foreach (PropInfoEntry prop in _versionLookupTable[version].PropList) {
+            if (!_versionLookupTable.TryGetValue(version, out JavaVersionHistoryModel verModel)) {
+                return outList;
+            }
+            foreach (PropInfoEntry prop in verModel.PropList) {
                 outList.Add(new Property(prop.Key, prop.Value));
             }
             return outList;
@@ -140,7 +154,10 @@ namespace MinecraftService.Shared.Classes.Server.Updaters {
 
         public List<Property> GetDefaultVersionPropList() {
             List<Property> outList = new List<Property>();
-            JavaVersionHistoryModel verModel = _versionLookupTable.Last(x => !x.Value.IsBeta).Value;
+            JavaVersionHistoryModel verModel = _versionHistory.LastOrDefault(x => !x.IsBeta);
+            if (verModel == null) {
+                return outList;
+            }
             foreach (PropInfoEntry prop in verModel.PropList) {
                 outList.Add(new Property(prop.Key, prop.Value));
             }
@@ -206,7 +223,7 @@ namespace MinecraftService.Shared.Classes.Server.Updaters {
 
         public List<SimpleVersionModel> GetSimpleVersionList() {
             List<SimpleVersionModel> outList = new List<SimpleVersionModel>();
-            foreach (JavaVersionHistoryModel ver in _versionLookupTable.Values) {
+            foreach (JavaVersionHistoryModel ver in _versionHistory) {
                 outList.Add(new SimpleVersionModel(ver.Version, ver.IsBeta, GetVersionPropList(ver.Version)));
             }
             return outList;
@@ -216,11 +233,11 @@ namespace MinecraftService.Shared.Classes.Server.Updaters {
 
         public static Task ValidateJavaInstallation(MmsLogger logger) => Task.Run(() => {
             if (!File.Exists(GetServiceFilePath(MmsFileNameKeys.JavaVanillaExe))) {
-                if (HTTPHandler.RetrieveFileFromUrl(MmsUrlStrings[MmsUrlKeys.Jdk21DownloadLink], "Jdk.zip").Result) {
+                if (HTTPHandler.RetrieveFileFromUrl(MmsUrlStrings[MmsUrlKeys.Jdk25DownloadLink], "Jdk.zip").Result) {
                     Progress<ProgressModel> progress = new(percent => {
-                        logger.AppendLine($"First time java install; Extracting JDK 21. {percent.Progress}% completed...");
+                        logger.AppendLine($"First time java install; Extracting JDK 25. {percent.Progress}% completed...");
                     });
-                    ZipUtilities.ExtractToDirectory("Jdk.zip", GetServiceDirectory(ServiceDirectoryKeys.Jdk21Path), progress).Wait();
+                    ZipUtilities.ExtractToDirectory("Jdk.zip", GetServiceDirectory(ServiceDirectoryKeys.Jdk25Path), progress).Wait();
                     File.Copy(GetServiceFilePath(MmsFileNameKeys.JavaVanillaExe), GetServiceFilePath(MmsFileNameKeys.JavaMmsExe));
                     File.Delete("Jdk.zip");
                 }

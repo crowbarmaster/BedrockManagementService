@@ -248,6 +248,7 @@ namespace MinecraftService.Service.Server.ServerControllers
                 string exeName = _serverConfiguration.GetSettingsProp(ServerPropertyKeys.ServerExeName).ToString();
                 string appName = exeName.Substring(0, exeName.Length - 4);
                 _configurator.WriteJSONFiles(_serverConfiguration);
+                _serverConfiguration.ReconcileServerProps();
                 MinecraftFileUtilities.WriteServerPropsFile(_serverConfiguration);
 
                 try {
